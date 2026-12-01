@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Parking Jam</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #23272e; --accent: #ff4d4d; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Parking Jam game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move; finish in the par number of moves or fewer for three stars.", "controls": [{"input": "Drag", "action": "Slide a car or truck"}, {"input": "Undo / Restart", "action": "Take back a move or start over"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Start from the red car and ask which vehicle blocks it, then which one blocks that.", "Trucks are long and slow to clear: find room for them first.", "Sometimes you must move a car away from the exit to make space.", "Count your moves: sliding a car far in one drag still counts as one move."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

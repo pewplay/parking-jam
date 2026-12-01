@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Parking Jam",
+  "description": "Slide cars and trucks around a packed parking lot to get the red car out. Over fifty sliding block puzzles, free to play in your browser.",
+  "about": "Parking Jam is a sliding block puzzle set in a crowded six-by-six parking lot. Cars and long trucks are parked every which way, and your red car is stuck in the middle row. The only way out is the exit on the right side of the lot, and the path is blocked.\n\nEvery vehicle can only move forwards or backwards along its own direction: cars parked across the lot slide left and right, cars parked lengthwise slide up and down. Nothing can turn, jump or pass through another vehicle. To free the red car you have to work out which vehicles need to move, in which order, and where they can go without blocking something else.\n\nThe levels start gently and grow into real brain teasers that need more than twenty moves. Every level was checked by a computer search, so each has a solution and a par: the smallest number of moves needed. Match the par to earn three stars.",
+  "howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move; finish in the par number of moves or fewer for three stars.",
+  "controls": [
+    {
+      "input": "Drag",
+      "action": "Slide a car or truck"
+    },
+    {
+      "input": "Undo / Restart",
+      "action": "Take back a move or start over"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
+    }
+  ],
+  "tips": [
+    "Start from the red car and ask which vehicle blocks it, then which one blocks that.",
+    "Trucks are long and slow to clear: find room for them first.",
+    "Sometimes you must move a car away from the exit to make space.",
+    "Count your moves: sliding a car far in one drag still counts as one move."
+  ],
+  "faq": [
+    {
+      "question": "Is Parking Jam free to play?",
+      "answer": "Yes. Parking Jam is free and runs in your browser, with no download or account."
+    },
+    {
+      "question": "Can every level be solved?",
+      "answer": "Yes. Every level was verified by a computer search, and its par is the minimum number of moves."
+    },
+    {
+      "question": "Is my progress saved?",
+      "answer": "Yes. The game remembers the levels you cleared and your stars in this browser."
+    }
+  ],
+  "category": "Puzzle",
+  "tags": [
+    "parking jam",
+    "sliding puzzle",
+    "traffic",
+    "logic",
+    "cars"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}
