@@ -16,6 +16,11 @@
 //  percorso), mosse invalide spiegate, pausa vera e automatica,
 //  pointer capture e pointercancel, aria-live.
 //  Niente piu' kit.js/art.js: disegno e suoni WebAudio qui dentro.
+//  15/12/2026 (giro infinito): Endless ∞ dal menu, jam generati
+//  proceduralmente e verificati col solver BFS (par vero in fascia
+//  crescente, veicoli 11->14), punteggio cumulativo, best e autosave
+//  separati (endlessBest/endlessSave); campagna e vecchie chiavi
+//  intatte.
 // ================================================================
 (function () {
   'use strict';
@@ -113,19 +118,126 @@
   var pickerBand = bandOf(idx);
   var cars = [], moves = 0, hints = 0, history = [], drag = null;
   var selected = 0, hintInfo = null, done = false, exitT = 0, shown = false;
+  // Endless ∞: jam generati, punteggio run, salvataggi separati
+  var endless = false, jamNo = 1, jamSeed = 0, jamPar = 0, jamCars = null;
+  var score = 0, lastPoints = 0;
+  function curPar() { return endless ? jamPar : LEVELS[idx].par; }
   var geo = { x: 0, y: 0, size: 300, c: 50 };
   var W = 0, H = 0, msgTimer = 0, shakeT = 0, shakeI = -1;
 
-  function load(i) {
-    idx = clamp(i, 0, LEVELS.length - 1);
-    var r = rng(idx * 97 + 3);
-    cars = LEVELS[idx].cars.map(function (c, k) {
+  function loadCars(defs, colorSeed) {
+    var r = rng(colorSeed);
+    cars = defs.map(function (c, k) {
       return { x: c[0], y: c[1], len: c[2], h: !!c[3], dx: c[0], dy: c[1],
                color: k === 0 ? '#e23b3b' : PAINT[Math.floor(r() * PAINT.length)],
                sym: k === 0 ? '▶' : SYMS[(k - 1) % SYMS.length] };
     });
     moves = 0; hints = 0; history = []; drag = null;
     selected = 0; hintInfo = null; done = false; exitT = 0; shown = false;
+  }
+  function load(i) {
+    idx = clamp(i, 0, LEVELS.length - 1);
+    loadCars(LEVELS[idx].cars, idx * 97 + 3);
+  }
+
+  // ── Endless ∞: generatore jam + par vero da solver BFS ──
+  // Posizionamento casuale con bloccanti verticali sulla corsia di
+  // uscita; candidato accettato solo se il solver BFS esaustivo trova
+  // un par nella fascia obiettivo (crescente col numero del jam).
+  // Se in 300 tentativi nessuno entra in fascia si tiene il par piu'
+  // alto trovato: mai un jam irrisolvibile o senza par vero.
+  function solvePar(defs, cap, maxDepth) {
+    var n = defs.length, start = defs.map(function (c) { return c[3] ? c[0] : c[1]; });
+    function key(p) { var k = 0; for (var i = n - 1; i >= 0; i--) k = k * 6 + p[i]; return k; }
+    var seen = new Set([key(start)]), q = [start], depth = 0;
+    var grid = new Int8Array(36);
+    while (q.length && depth < maxDepth) {
+      depth++;
+      var nq = [];
+      for (var qi = 0; qi < q.length; qi++) {
+        var st = q[qi], j, k;
+        grid.fill(-1);
+        for (j = 0; j < n; j++) {
+          var c = defs[j], x = c[3] ? st[j] : c[0], y = c[3] ? c[1] : st[j];
+          for (k = 0; k < c[2]; k++) grid[(y + (c[3] ? 0 : k)) * 6 + (x + (c[3] ? k : 0))] = j;
+        }
+        for (var i = 0; i < n; i++) {
+          var car = defs[i], lo = st[i], hi = st[i], g;
+          if (car[3]) {
+            while (lo > 0) { g = grid[car[1] * 6 + lo - 1]; if (g >= 0 && g !== i) break; lo--; }
+            while (hi + car[2] < 6) { g = grid[car[1] * 6 + hi + car[2]]; if (g >= 0 && g !== i) break; hi++; }
+          } else {
+            while (lo > 0) { g = grid[(lo - 1) * 6 + car[0]]; if (g >= 0 && g !== i) break; lo--; }
+            while (hi + car[2] < 6) { g = grid[(hi + car[2]) * 6 + car[0]]; if (g >= 0 && g !== i) break; hi++; }
+          }
+          for (var v = lo; v <= hi; v++) {
+            if (v === st[i]) continue;
+            if (i === 0 && v >= 4) return depth;
+            var ns = st.slice(); ns[i] = v;
+            var kk = key(ns);
+            if (seen.has(kk)) continue;
+            seen.add(kk); nq.push(ns);
+            if (seen.size > cap) return -2;
+          }
+        }
+      }
+      q = nq;
+    }
+    return q.length ? -3 : -1;
+  }
+  function genJam(seed, jam) {
+    var r = rng(seed);
+    var t = Math.min(1, (jam - 1) / 12);
+    var nVeh = Math.round(11 + 3 * t);
+    var parLo = Math.round(6 + 7 * t), parHi = parLo + 6;
+    var best = null;
+    for (var attempt = 0; attempt < 300; attempt++) {
+      var grid = new Int8Array(36).fill(-1);
+      var defs = [[r() < 0.7 ? 0 : 1, 2, 2, true]];
+      grid[2 * 6 + defs[0][0]] = 0; grid[2 * 6 + defs[0][0] + 1] = 0;
+      function fits(x, y, len, h) {
+        for (var k = 0; k < len; k++)
+          if (grid[(y + (h ? 0 : k)) * 6 + (x + (h ? k : 0))] >= 0) return false;
+        return true;
+      }
+      function put(x, y, len, h) {
+        var id = defs.length;
+        for (var k = 0; k < len; k++) grid[(y + (h ? 0 : k)) * 6 + (x + (h ? k : 0))] = id;
+        defs.push([x, y, len, h]);
+      }
+      var cols = [2, 3, 4, 5].sort(function () { return r() - 0.5; });
+      var nBlock = 2 + (r() < 0.6 ? 1 : 0);
+      for (var b = 0; b < nBlock; b++) {
+        var lenB = r() < 0.35 ? 3 : 2;
+        var ys = lenB === 3 ? [0, 1, 2] : [1, 2];
+        var yB = ys[Math.floor(r() * ys.length)];
+        if (fits(cols[b], yB, lenB, false)) put(cols[b], yB, lenB, false);
+      }
+      var tries = 0;
+      while (defs.length < nVeh && tries < 300) {
+        tries++;
+        var len = r() < 0.3 ? 3 : 2, h = r() < 0.5;
+        var x = Math.floor(r() * (h ? 7 - len : 6));
+        var y = Math.floor(r() * (h ? 6 : 7 - len));
+        if (h && y === 2) continue;
+        if (!fits(x, y, len, h)) continue;
+        put(x, y, len, h);
+      }
+      if (defs.length < nVeh) continue;
+      var par = solvePar(defs, 150000, parHi);
+      if (par >= parLo && par <= parHi) return { cars: defs, par: par };
+      if (par > 0 && (!best || par > best.par)) best = { cars: defs, par: par };
+    }
+    return best;
+  }
+  function endlessBest() {
+    var b = store.get('endlessBest', null);
+    return b && b.score > 0 ? b : null;
+  }
+  function readEndlessSave() {
+    var s = store.get('endlessSave', null);
+    if (!s || !(s.jam >= 1) || !Array.isArray(s.pos) || !(s.moves > 0)) return null;
+    return s;
   }
   function positions() { return cars.map(function (c) { return c.h ? c.x : c.y; }); }
   function setPositions(pos) {
@@ -135,6 +247,13 @@
   }
   function autosave() {
     if (state === 'menu' || state === 'shot') return;
+    if (endless) {
+      if (done) { store.del('endlessSave'); return; }
+      if (moves === 0) return;
+      store.set('endlessSave', { jam: jamNo, seed: jamSeed, score: score,
+        pos: positions(), moves: moves, hints: hints, hist: history.slice(-60) });
+      return;
+    }
     if (done || moves === 0) { if (done) store.del('save'); return; }
     store.set('save', { idx: idx, pos: positions(), moves: moves, hints: hints,
                         hist: history.slice(-60) });
@@ -182,6 +301,18 @@
     updateHud(); autosave();
   }
   function win() {
+    if (endless) {
+      lastPoints = Math.max(100, 500 + jamPar * 25 -
+        Math.max(0, moves - jamPar) * 20 - hints * 30);
+      score += lastPoints;
+      var b = endlessBest();
+      if (!b || score > b.score || jamNo > b.jams)
+        store.set('endlessBest', { score: Math.max(score, b ? b.score : 0),
+                                   jams: Math.max(jamNo, b ? b.jams : 0) });
+      store.del('endlessSave');
+      announce('Jam ' + jamNo + ' cleared in ' + moves + ' moves. Score ' + score + '.');
+      return;
+    }
     var par = LEVELS[idx].par;
     var stars = moves <= par ? 3 : moves <= par + 5 ? 2 : 1;
     var st = store.get('stars', {});
@@ -201,13 +332,19 @@
   }
   function restart() {
     if (state !== 'playing' && state !== 'paused') return;
-    load(idx);
-    store.del('save');
+    if (endless) {
+      loadCars(jamCars, jamSeed);
+      store.del('endlessSave');
+    } else {
+      load(idx);
+      store.del('save');
+    }
     state = 'playing';
     overlayEl.classList.add('hidden');
     noise(0.06, 0.04, 600);
     updateHud();
-    announce('Level ' + (idx + 1) + ' restarted. Par ' + LEVELS[idx].par + '.');
+    announce(endless ? 'Jam ' + jamNo + ' restarted. Par ' + jamPar + '.'
+                     : 'Level ' + (idx + 1) + ' restarted. Par ' + LEVELS[idx].par + '.');
   }
 
   // ── solver BFS: prossima mossa ottimale ──
@@ -285,11 +422,16 @@
     msgTimer = 2.2;
   }
   function updateHud() {
-    var b = BANDS[bandOf(idx)];
-    $('hud-level').textContent = b.mark + ' Level ' + (idx + 1) + '/' + LEVELS.length;
-    $('hud-moves').textContent = moves + ' moves · par ' + LEVELS[idx].par +
+    if (endless) {
+      $('hud-level').textContent = '∞ Jam ' + jamNo;
+      $('hud-stars').textContent = 'Score ' + score;
+    } else {
+      var b = BANDS[bandOf(idx)];
+      $('hud-level').textContent = b.mark + ' Level ' + (idx + 1) + '/' + LEVELS.length;
+      $('hud-stars').textContent = '★ ' + totalStars() + '/' + (LEVELS.length * 3);
+    }
+    $('hud-moves').textContent = moves + ' moves · par ' + curPar() +
       (hints ? ' · ★' + hints + ' hint' + (hints === 1 ? '' : 's') : '');
-    $('hud-stars').textContent = '★ ' + totalStars() + '/' + (LEVELS.length * 3);
     $('btn-undo').disabled = !history.length || done;
     $('btn-hint').disabled = done;
     $('btn-reset').disabled = !moves || done;
@@ -318,10 +460,20 @@
         ' moves · par ' + LEVELS[s.idx].par;
       btnC.classList.remove('hidden');
     } else btnC.classList.add('hidden');
+    var eb = endlessBest(), es = readEndlessSave();
+    $('badge-endless').textContent = eb
+      ? 'Best run: ' + eb.score + ' points · jam ' + eb.jams + '.'
+      : 'Fresh jams forever, par checked by search.';
+    $('btn-endless').textContent = es
+      ? 'Continue Endless · jam ' + es.jam + ' · score ' + (es.score || 0)
+      : 'Play Endless ∞';
+    $('btn-endless-new').classList.toggle('hidden', !es);
     var tot = totalStars();
-    $('record').textContent = tot
-      ? '★ ' + tot + ' of ' + (LEVELS.length * 3) + ' stars · a long slide still counts as one move'
-      : 'Drag a vehicle along its length · sliding far in one drag is still one move';
+    $('record').textContent = (tot
+      ? '★ ' + tot + ' of ' + (LEVELS.length * 3) + ' stars'
+      : 'Drag a vehicle along its length') +
+      (eb ? ' · ∞ best ' + eb.score : '') +
+      ' · a long slide still counts as one move';
   }
   function showGameUi(on) {
     [hudEl, cornerEl, actionsEl, keysHint].forEach(function (el) {
@@ -329,6 +481,7 @@
     });
   }
   function begin(i, restored) {
+    endless = false;
     load(i);
     if (restored) {
       setPositions(restored.pos);
@@ -348,6 +501,28 @@
     announce('Level ' + (idx + 1) + ' of ' + LEVELS.length + '. Par ' +
              LEVELS[idx].par + ' moves. Clear the middle row.');
   }
+  function beginEndless(jam, seed, restored) {
+    endless = true;
+    jamNo = jam; jamSeed = seed;
+    var g = genJam(seed, jam);
+    jamCars = g.cars; jamPar = g.par;
+    loadCars(jamCars, seed);
+    if (restored && restored.pos.length === jamCars.length) {
+      setPositions(restored.pos);
+      moves = restored.moves || 0;
+      hints = restored.hints || 0;
+      history = Array.isArray(restored.hist) ? restored.hist : [];
+      score = restored.score || 0;
+    }
+    state = 'playing';
+    startEl.classList.add('hidden');
+    pickerEl.classList.add('hidden');
+    overlayEl.classList.add('hidden');
+    showGameUi(true);
+    updateHud(); autosave();
+    announce('Endless jam ' + jamNo + '. Par ' + jamPar +
+             ' moves. Clear the middle row.');
+  }
   function toMenu() {
     autosave();
     state = 'menu';
@@ -361,12 +536,13 @@
     if (state !== 'playing' || done) return;
     state = 'paused'; drag = null; autosave();
     $('ov-title').textContent = 'Paused';
-    $('ov-name').textContent = BANDS[bandOf(idx)].mark + ' Level ' + (idx + 1);
-    $('ov-text').textContent = moves + ' moves · par ' + LEVELS[idx].par +
+    $('ov-name').textContent = endless ? '∞ Jam ' + jamNo
+      : BANDS[bandOf(idx)].mark + ' Level ' + (idx + 1);
+    $('ov-text').textContent = moves + ' moves · par ' + curPar() +
       ' · ' + hints + ' hint' + (hints === 1 ? '' : 's') +
-      '. The jam is waiting.';
+      (endless ? ' · score ' + score : '') + '. The jam is waiting.';
     $('ov-primary').textContent = 'Resume';
-    $('ov-secondary').textContent = 'Restart level';
+    $('ov-secondary').textContent = endless ? 'Restart jam' : 'Restart level';
     overlayEl.classList.remove('hidden');
     $('ov-primary').focus();
   }
@@ -377,6 +553,22 @@
   }
   function finish() {
     shown = true; state = 'won'; sfx.win();
+    if (endless) {
+      var eb = endlessBest();
+      $('ov-title').textContent = '∞ Endless · score ' + score +
+        (eb ? ' · best ' + eb.score : '');
+      $('ov-name').textContent = 'Jam ' + jamNo + ' cleared!';
+      $('ov-text').textContent = moves + ' moves · par ' + jamPar +
+        (moves <= jamPar ? ' — par beaten or matched!' : '') +
+        ' · ' + hints + ' hint' + (hints === 1 ? '' : 's') +
+        ' · +' + lastPoints + ' points. The next jam is already waiting.';
+      $('ov-primary').textContent = 'Next jam ∞';
+      $('ov-secondary').textContent = 'End run';
+      overlayEl.classList.remove('hidden');
+      $('ov-primary').focus();
+      refreshStart();
+      return;
+    }
     var par = LEVELS[idx].par;
     var stars = moves <= par ? 3 : moves <= par + 5 ? 2 : 1;
     var last = idx >= LEVELS.length - 1;
@@ -738,7 +930,7 @@
     else if (code === 'KeyL') {
       labels = !labels; store.set('labels', labels); sfx.click();
       showMsg(labels ? 'Vehicle symbols on' : 'Vehicle symbols off', '');
-    } else if (code === 'BracketLeft' || code === 'BracketRight') {
+    } else if (!endless && (code === 'BracketLeft' || code === 'BracketRight')) {
       var ni = idx + (code === 'BracketRight' ? 1 : -1);
       if (ni >= 0 && ni < LEVELS.length && ni <= store.get('max', 0)) begin(ni, null);
       else showMsg(ni > store.get('max', 0) ? '🔒 Level locked — clear this one first'
@@ -762,6 +954,18 @@
       if (t >= 0) { audio(); begin(t, null); }
     });
   });
+  $('btn-endless').addEventListener('click', function () {
+    audio();
+    var es = readEndlessSave();
+    if (es) beginEndless(es.jam, es.seed, es);
+    else { score = 0; beginEndless(1, (Date.now() % 2147483647) | 0, null); }
+  });
+  $('btn-endless-new').addEventListener('click', function () {
+    audio();
+    store.del('endlessSave');
+    score = 0;
+    beginEndless(1, (Date.now() % 2147483647) | 0, null);
+  });
   $('btn-continue').addEventListener('click', function () {
     var s = readSave();
     if (s) { audio(); begin(s.idx, s); }
@@ -782,9 +986,15 @@
   $('btn-reset').addEventListener('click', restart);
   $('ov-primary').addEventListener('click', function () {
     if (state === 'paused') resume();
+    else if (state === 'won' && endless)
+      beginEndless(jamNo + 1, (jamSeed * 1103515245 + 12345) | 0, null);
     else if (state === 'won') begin(idx >= LEVELS.length - 1 ? idx : idx + 1, null);
   });
-  $('ov-secondary').addEventListener('click', function () { begin(idx, null); });
+  $('ov-secondary').addEventListener('click', function () {
+    if (endless && state === 'won') toMenu();
+    else if (endless) restart();
+    else begin(idx, null);
+  });
   $('ov-menu').addEventListener('click', toMenu);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && state === 'playing' && !done) pause();
@@ -844,9 +1054,18 @@
       return { state: state, idx: idx, moves: moves, hints: hints, done: done,
                pos: positions(), selected: selected,
                hint: hintInfo ? { i: hintInfo.i, to: hintInfo.to } : null,
-               par: LEVELS[idx].par, cars: cars.length };
+               par: curPar(), cars: cars.length,
+               endless: endless, jam: jamNo, score: score };
     },
     geo: function () { return { x: geo.x, y: geo.y, size: geo.size, c: geo.c }; },
+    genJam: function (jam, seed) {
+      var g = genJam(seed, jam);
+      return { par: g.par, cars: g.cars.length };
+    },
+    path: function () {
+      var sol = solveFrom(positions(), 700000);
+      return sol ? sol.path : null;
+    },
     car: function (i) {
       var c = cars[i];
       return { x: c.x, y: c.y, len: c.len, h: c.h };

@@ -2,11 +2,11 @@
 
 ▶ **[Play Parking Jam on PewPlay](https://www.pewplay.com/parking-jam/)** — free, in your browser, no download.
 
-Slide cars and trucks around a packed parking lot to get the red car out. 53 sliding block puzzles with a proven par, free to play in your browser.
+Slide cars and trucks around a packed parking lot to get the red car out. 53 puzzles with a proven par, plus Endless jams forever.
 
 ## How to play
 
-Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution.
+Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution. Or pick Endless for an endless run of freshly generated jams, each with a proven par.
 
 | Input | Action |
 |---|---|
