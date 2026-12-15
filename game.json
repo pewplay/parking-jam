@@ -1,13 +1,21 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Parking Jam",
-  "description": "Slide cars and trucks around a packed parking lot to get the red car out. Over fifty sliding block puzzles, free to play in your browser.",
-  "about": "Parking Jam is a sliding block puzzle set in a crowded six-by-six parking lot. Cars and long trucks are parked every which way, and your red car is stuck in the middle row. The only way out is the exit on the right side of the lot, and the path is blocked.\n\nEvery vehicle can only move forwards or backwards along its own direction: cars parked across the lot slide left and right, cars parked lengthwise slide up and down. Nothing can turn, jump or pass through another vehicle. To free the red car you have to work out which vehicles need to move, in which order, and where they can go without blocking something else.\n\nThe levels start gently and grow into real brain teasers that need more than twenty moves. Every level was checked by a computer search, so each has a solution and a par: the smallest number of moves needed. Match the par to earn three stars.",
-  "howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move; finish in the par number of moves or fewer for three stars.",
+  "description": "Slide cars and trucks around a packed parking lot to get the red car out. 53 sliding block puzzles with a proven par, free to play in your browser.",
+  "about": "Parking Jam is a sliding block puzzle set in a crowded six-by-six parking lot. Cars and long trucks are parked every which way, and your red car is stuck in the middle row. The only way out is the exit on the right side of the lot, and the path is blocked.\n\nEvery vehicle can only move forwards or backwards along its own direction: cars parked across the lot slide left and right, cars parked lengthwise slide up and down. Nothing can turn, jump or pass through another vehicle. To free the red car you have to work out which vehicles need to move, in which order, and where they can go without blocking something else.\n\nThere are 53 levels in three bands, from Warm-up to Expert, and they grow into real brain teasers that need up to 25 moves. Every level was checked by a complete computer search, so each has a solution and a par: the smallest possible number of moves. Match the par to earn three stars. If you get stuck, the Hint button runs the same search from where you are and shows the next move of a shortest solution.",
+  "howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution.",
   "controls": [
     {
       "input": "Drag",
       "action": "Slide a car or truck"
+    },
+    {
+      "input": "Tab + Arrow keys",
+      "action": "Select a vehicle and slide it (Shift slides all the way)"
+    },
+    {
+      "input": "Hint button / H",
+      "action": "Show the next move of a shortest solution"
     },
     {
       "input": "Undo / Restart",
@@ -22,7 +30,8 @@
     "Start from the red car and ask which vehicle blocks it, then which one blocks that.",
     "Trucks are long and slow to clear: find room for them first.",
     "Sometimes you must move a car away from the exit to make space.",
-    "Count your moves: sliding a car far in one drag still counts as one move."
+    "Count your moves: sliding a car far in one drag still counts as one move.",
+    "Every vehicle wears its own symbol, so you never have to rely on colour alone."
   ],
   "faq": [
     {
@@ -31,11 +40,15 @@
     },
     {
       "question": "Can every level be solved?",
-      "answer": "Yes. Every level was verified by a computer search, and its par is the minimum number of moves."
+      "answer": "Yes. All 53 levels were verified by a complete computer search, and each par is the minimum possible number of moves."
+    },
+    {
+      "question": "What does the Hint button do?",
+      "answer": "It searches from your current position and highlights the next move of a shortest solution, with a ghost of where the vehicle should go."
     },
     {
       "question": "Is my progress saved?",
-      "answer": "Yes. The game remembers the levels you cleared and your stars in this browser."
+      "answer": "Yes. The game remembers the levels you cleared, your stars and any level in progress in this browser."
     }
   ],
   "category": "Puzzle",
@@ -49,11 +62,11 @@
   "author": "PewPlay",
   "playMode": "SinglePlayer",
   "orientation": "any",
-  "cover": "cover.jpg",
+  "cover": "cover.png",
   "screenshots": [
-    "screenshots/1.jpg",
-    "screenshots/2.jpg",
-    "screenshots/3.jpg"
+    "screenshots/1.png",
+    "screenshots/2.png",
+    "screenshots/3.png"
   ],
   "added": "2026-12-01",
   "draft": false

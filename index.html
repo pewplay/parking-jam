@@ -1,36 +1,137 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#23272e">
   <title>Parking Jam</title>
+  <script src="ui/pewplay-theme.js"></script>
+  <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <style>:root { --bg: #23272e; --accent: #ff4d4d; }</style>
 </head>
 <body>
-  <main id="game-container">
-    <canvas id="game" aria-label="Parking Jam game area"></canvas>
+  <!-- Original PewPlay mark: red car with a white arrow, blocked by a truck, exit chevrons. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-jam" viewBox="0 0 100 100">
+        <rect width="100" height="100" rx="20" fill="#23272e"/>
+        <rect x="8" y="8" width="72" height="84" rx="8" fill="#3c3f45"/>
+        <g stroke="rgba(240,235,220,.4)" stroke-width="2" stroke-dasharray="6 5">
+          <path d="M26 12 V88 M44 12 V88 M62 12 V88"/>
+        </g>
+        <rect x="8" y="41" width="72" height="18" fill="rgba(255,77,77,.18)"/>
+        <rect x="14" y="14" width="34" height="16" rx="6" fill="#2f7fe0"/>
+        <rect x="24" y="17" width="14" height="10" rx="3" fill="#1e2a3a"/>
+        <rect x="56" y="12" width="16" height="52" rx="6" fill="#f2c43a"/>
+        <rect x="59" y="42" width="10" height="12" rx="3" fill="#1e2a3a"/>
+        <rect x="12" y="42" width="36" height="16" rx="6" fill="#e23b3b"/>
+        <rect x="24" y="45" width="14" height="10" rx="3" fill="#1e2a3a"/>
+        <path d="M40 46 L47 50 L40 54 Z" fill="#fff"/>
+        <rect x="14" y="70" width="34" height="16" rx="6" fill="#3cbf63"/>
+        <rect x="24" y="73" width="14" height="10" rx="3" fill="#1e2a3a"/>
+        <path d="M84 42 L93 50 L84 58" fill="none" stroke="#f2c43a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
 
-    <div class="topbar">
-      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
-      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+  <main id="app">
+    <canvas id="game" role="img" aria-label="A packed six-by-six parking lot. Drag cars and trucks forwards or backwards along their length to clear the middle row, then slide the red car out through the exit on the right."></canvas>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+    <div id="hud" class="hidden">
+      <span id="hud-level" class="chip">● Level 1/53</span>
+      <span id="hud-moves" class="chip">0 moves · par 8</span>
+      <span id="hud-stars" class="chip">★ 0</span>
     </div>
 
-    <!-- Menu / pausa / fine partita -->
-    <div id="overlay" class="overlay">
-      <div class="overlay-content">
-        <h1 id="overlay-title"></h1>
-        <p id="overlay-text"></p>
-        <div id="overlay-choices"></div>
-        <div id="overlay-buttons"></div>
+    <div id="corner" class="hidden">
+      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <p id="msg" class="hidden" role="status"></p>
+
+    <div id="actions" class="hidden">
+      <button id="btn-undo" class="act-btn" type="button">↩ Undo</button>
+      <button id="btn-hint" class="act-btn primary" type="button">★ Hint</button>
+      <button id="btn-reset" class="act-btn" type="button">Restart</button>
+    </div>
+    <p id="keys-hint" class="hidden">Drag to slide · Tab select, arrows slide (Shift = all the way) · H hint · Z undo · Esc pause</p>
+
+    <section id="start" class="pp-start" aria-labelledby="start-title">
+      <div class="pp-start-inner">
+        <header class="pp-start-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-jam"/></svg>
+          <div>
+            <h1 id="start-title" class="pp-start-title">Parking Jam</h1>
+            <p class="pp-start-lead">Slide cars and trucks back and forth to clear the middle row, then drive the <strong>red car ▶</strong> out of the exit. 53 levels, each with a proven par.</p>
+          </div>
+        </header>
+
+        <button id="btn-continue" class="pp-btn primary hidden" type="button">Continue level</button>
+
+        <div class="pp-modes">
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#23272e"/><rect x="34" y="8" width="78" height="74" rx="8" fill="#3c3f45"/><rect x="34" y="38" width="78" height="15" fill="rgba(255,77,77,.18)"/><rect x="40" y="13" width="34" height="14" rx="5" fill="#2f7fe0"/><rect x="52" y="16" width="12" height="8" rx="2" fill="#1e2a3a"/><rect x="88" y="11" width="14" height="42" rx="5" fill="#f2c43a"/><rect x="91" y="36" width="8" height="10" rx="2" fill="#1e2a3a"/><rect x="40" y="39" width="34" height="14" rx="5" fill="#e23b3b"/><path d="M65 42 L71 46 L65 50 Z" fill="#fff"/><rect x="42" y="63" width="34" height="14" rx="5" fill="#3cbf63"/><path d="M118 38 L128 46 L118 54" fill="none" stroke="#f2c43a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h2 class="pp-mode-title">● Warm-up</h2>
+            <p class="pp-mode-text">Levels 1–16, par 8–11. Learn the lot. <span id="badge-0"></span></p>
+            <button id="btn-band-0" class="pp-btn primary" type="button">Play Warm-up</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#23272e"/><rect x="34" y="8" width="78" height="74" rx="8" fill="#3c3f45"/><rect x="34" y="38" width="78" height="15" fill="rgba(255,77,77,.18)"/><rect x="38" y="12" width="14" height="42" rx="5" fill="#a65ee0"/><rect x="58" y="13" width="34" height="14" rx="5" fill="#f08a2e"/><rect x="70" y="16" width="12" height="8" rx="2" fill="#1e2a3a"/><rect x="92" y="24" width="14" height="42" rx="5" fill="#3fd0d8"/><rect x="44" y="39" width="34" height="14" rx="5" fill="#e23b3b"/><path d="M69 42 L75 46 L69 50 Z" fill="#fff"/><rect x="58" y="63" width="34" height="14" rx="5" fill="#ff7ab8"/><path d="M118 38 L128 46 L118 54" fill="none" stroke="#f2c43a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h2 class="pp-mode-title">■ Tricky</h2>
+            <p class="pp-mode-text">Levels 17–43, par 12–16. Real jams. <span id="badge-1"></span></p>
+            <button id="btn-band-1" class="pp-btn primary" type="button">Play Tricky</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#1b1e24"/><rect x="34" y="8" width="78" height="74" rx="8" fill="#33363d"/><rect x="34" y="38" width="78" height="15" fill="rgba(255,77,77,.22)"/><rect x="38" y="12" width="34" height="14" rx="5" fill="#9aa4b0"/><rect x="76" y="11" width="14" height="42" rx="5" fill="#7a5230"/><rect x="94" y="13" width="14" height="28" rx="5" fill="#1d6b8b"/><rect x="40" y="39" width="34" height="14" rx="5" fill="#e23b3b"/><path d="M65 42 L71 46 L65 50 Z" fill="#fff"/><rect x="38" y="57" width="14" height="24" rx="5" fill="#e9e4d8"/><rect x="62" y="63" width="34" height="14" rx="5" fill="#3cbf63"/><path d="M118 38 L128 46 L118 54" fill="none" stroke="#f2c43a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h2 class="pp-mode-title">▲ Expert</h2>
+            <p class="pp-mode-text">Levels 44–53, par 17–25. Gridlock. <span id="badge-2"></span></p>
+            <button id="btn-band-2" class="pp-btn primary" type="button">Play Expert</button>
+          </article>
+        </div>
+
+        <button id="btn-levels" class="pp-btn" type="button">Choose a level…</button>
+        <p id="record" class="pp-start-foot"></p>
+      </div>
+    </section>
+
+    <div id="picker" class="pp-overlay hidden">
+      <div class="pp-panel picker-panel" role="dialog" aria-labelledby="picker-title">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-jam"/></svg>
+          <div id="picker-eyebrow" class="pp-eyebrow">53 levels · proven par</div>
+          <h1 id="picker-title" class="pp-title">Choose a level</h1>
+        </div>
+        <div id="picker-tabs" role="tablist" aria-label="Difficulty"></div>
+        <div id="picker-grid"></div>
+        <div class="pp-actions">
+          <button id="picker-close" class="pp-btn" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-jam"/></svg>
+          <div id="ov-title" class="pp-eyebrow"></div>
+          <h1 id="ov-name" class="pp-title">Parking Jam</h1>
+        </div>
+        <p id="ov-text" class="pp-text"></p>
+        <div class="pp-actions">
+          <button id="ov-primary" class="pp-btn primary" type="button">Resume</button>
+          <button id="ov-secondary" class="pp-btn" type="button">Restart level</button>
+          <button id="ov-menu" class="pp-btn" type="button">Main menu</button>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
-  <script>window.PP_INFO = {"howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move; finish in the par number of moves or fewer for three stars.", "controls": [{"input": "Drag", "action": "Slide a car or truck"}, {"input": "Undo / Restart", "action": "Take back a move or start over"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Start from the red car and ask which vehicle blocks it, then which one blocks that.", "Trucks are long and slow to clear: find room for them first.", "Sometimes you must move a car away from the exit to make space.", "Count your moves: sliding a car far in one drag still counts as one move."]};</script>
-  <script src="kit.js"></script>
-  <script src="art.js"></script>
   <script src="levels.js"></script>
   <script src="game.js"></script>
 </body>
