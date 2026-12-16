@@ -27,7 +27,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var canvas = $('game'), ctx = canvas.getContext('2d');
   var startEl = $('start'), overlayEl = $('overlay'), pickerEl = $('picker'),
-      hudEl = $('hud'), cornerEl = $('corner'), actionsEl = $('actions'),
+      hudEl = $('hud-mode'), scoreEl = $('scoreboard'), cornerEl = $('corner'), actionsEl = $('actions'),
       keysHint = $('keys-hint'), msgEl = $('msg'), srEl = $('sr-status');
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var LEVELS = window.PARK_LEVELS, N = 6;
@@ -423,15 +423,17 @@
   }
   function updateHud() {
     if (endless) {
-      $('hud-level').textContent = '∞ Jam ' + jamNo;
+      $('hud-level').textContent = '∞ Endless · jam ' + jamNo;
       $('hud-stars').textContent = 'Score ' + score;
     } else {
       var b = BANDS[bandOf(idx)];
-      $('hud-level').textContent = b.mark + ' Level ' + (idx + 1) + '/' + LEVELS.length;
-      $('hud-stars').textContent = '★ ' + totalStars() + '/' + (LEVELS.length * 3);
+      $('hud-level').textContent = b.mark + ' ' + b.name + ' · level ' + (idx + 1) + '/' + LEVELS.length;
+      $('hud-stars').textContent = '★ ' + totalStars() + '/' + (LEVELS.length * 3) + ' stars';
     }
-    $('hud-moves').textContent = moves + ' moves · par ' + curPar() +
-      (hints ? ' · ★' + hints + ' hint' + (hints === 1 ? '' : 's') : '');
+    $('sb-moves').textContent = String(moves);
+    $('sb-par').textContent = 'par ' + curPar() +
+      (hints ? ' · ' + hints + ' hint' + (hints === 1 ? '' : 's') : '');
+    $('sb-rule').textContent = moves <= curPar() ? '3★ at par' : moves <= curPar() + 5 ? '2★ within par+5' : '1★ — keep going';
     $('btn-undo').disabled = !history.length || done;
     $('btn-hint').disabled = done;
     $('btn-reset').disabled = !moves || done;
@@ -476,9 +478,11 @@
       ' · a long slide still counts as one move';
   }
   function showGameUi(on) {
-    [hudEl, cornerEl, actionsEl, keysHint].forEach(function (el) {
+    [hudEl, scoreEl, actionsEl, keysHint].forEach(function (el) {
       el.classList.toggle('hidden', !on);
     });
+    $('btn-pause').classList.toggle('hidden', !on);
+    $('btn-sound').classList.toggle('hidden', !on);
   }
   function begin(i, restored) {
     endless = false;
@@ -622,7 +626,8 @@
 
   // ── disegno ──
   function layout() {
-    var top = 66, bot = 104, exitW = 58;
+    var top = W <= 640 ? 172 : (H <= 520 ? 92 : 122);
+    var bot = H <= 520 ? 72 : 118, exitW = 58;
     var size = Math.floor(Math.min(W - exitW - 36, H - top - bot, 600));
     size = Math.max(180, size);
     geo = { size: size, c: size / N,
@@ -717,16 +722,37 @@
   }
   function backdrop() {
     var light = isLight();
-    ctx.fillStyle = light ? '#dfe3e6' : '#23272e';
+    // sunny city lot: warm pavement, grass verges, planters and trees
+    // around the asphalt; dusk version keeps the same shapes darker.
+    ctx.fillStyle = light ? '#e8dcc0' : '#2c2f36';
     ctx.fillRect(0, 0, W, H);
-    var g = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.2,
-                                     W / 2, H / 2, Math.max(W, H) * 0.85);
-    g.addColorStop(0, light ? 'rgba(255,255,255,.5)' : 'rgba(160,180,220,.07)');
-    g.addColorStop(1, light ? 'rgba(90,100,110,.3)' : 'rgba(0,0,0,.55)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = light ? '#dccdaa' : '#26292f';
     var r = rng(777);
-    ctx.fillStyle = light ? 'rgba(80,90,100,.12)' : 'rgba(200,215,240,.05)';
-    for (var i = 0; i < 220; i++) ctx.fillRect(r() * W, r() * H, 2, 2);
+    for (var i = 0; i < 260; i++) ctx.fillRect(r() * W, r() * H, 3, 2);
+    // pavement joints
+    ctx.strokeStyle = light ? 'rgba(120,100,60,.18)' : 'rgba(255,255,255,.05)';
+    ctx.lineWidth = 2;
+    for (var gx2 = 90; gx2 < W; gx2 += 180) { ctx.beginPath(); ctx.moveTo(gx2, 0); ctx.lineTo(gx2, H); ctx.stroke(); }
+    for (var gy2 = 90; gy2 < H; gy2 += 180) { ctx.beginPath(); ctx.moveTo(0, gy2); ctx.lineTo(W, gy2); ctx.stroke(); }
+    // grass verges top/bottom edges
+    ctx.fillStyle = light ? '#7fae56' : '#33502e';
+    ctx.fillRect(0, 0, W, 10); ctx.fillRect(0, H - 10, W, 10);
+    // trees in planters, kept clear of the board
+    var spots = [[56, 158], [56, H - 158], [W - 56, 158], [W - 56, H - 158]];
+    spots.forEach(function (sp, k) {
+      if (sp[0] > geo.x - 70 && sp[0] < geo.x + geo.size + 130 &&
+          sp[1] > geo.y - 70 && sp[1] < geo.y + geo.size + 70) return;
+      ctx.fillStyle = light ? '#b8a67e' : '#4a4234';
+      rr(sp[0] - 34, sp[1] - 34, 68, 68, 9); ctx.fill();
+      ctx.fillStyle = light ? '#8a6b42' : '#5a4630';
+      ctx.fillRect(sp[0] - 4, sp[1] + 8, 8, 20);
+      ctx.fillStyle = light ? '#5d8a3c' : '#2e4d28';
+      [[0, -14, 21], [-15, 2, 16], [15, 2, 16], [0, 8, 17]].forEach(function (c) {
+        ctx.beginPath(); ctx.arc(sp[0] + c[0], sp[1] + c[1], c[2], 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = light ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)';
+      ctx.beginPath(); ctx.arc(sp[0] - 7, sp[1] - 20, 10, 0, Math.PI * 2); ctx.fill();
+    });
   }
   function draw() {
     layout();
@@ -736,7 +762,7 @@
     // marciapiede
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8;
-    ctx.fillStyle = light ? '#c9c2b4' : '#8f897c';
+    ctx.fillStyle = light ? '#cbbd9c' : '#6f675a';
     rr(x0 - 14, y0 - 14, size + 28, size + 28, 16); ctx.fill();
     ctx.restore();
     var r = rng(52);
@@ -745,7 +771,7 @@
       ctx.fillRect(x0 - 12 + r() * (size + 24), y0 - 12 + r() * (size + 24), 2, 2);
     }
     // asfalto
-    ctx.fillStyle = light ? '#565b63' : '#3c3f45';
+    ctx.fillStyle = light ? '#596069' : '#3e434c';
     ctx.fillRect(x0, y0, size, size);
     r = rng(53);
     ctx.fillStyle = 'rgba(255,255,255,.06)';
@@ -756,7 +782,7 @@
     var ey = y0 + 2 * c;
     ctx.fillStyle = 'rgba(255,77,77,.16)';
     ctx.fillRect(x0, ey, size, c);
-    ctx.fillStyle = light ? '#565b63' : '#3c3f45';
+    ctx.fillStyle = light ? '#596069' : '#3e434c';
     ctx.fillRect(x0 + size, ey, 52, c);
     ctx.fillStyle = 'rgba(255,77,77,.16)';
     ctx.fillRect(x0 + size, ey, 52, c);
@@ -910,10 +936,12 @@
     var code = e.code;
     if (code === 'KeyM') { toggleSound(); return; }
     if (state === 'paused') {
+      if (code === 'Escape' && fsElement()) return; // Esc leaves fullscreen, no resume/pause toggle
       if (code === 'Escape' || code === 'KeyP') { e.preventDefault(); resume(); }
       return;
     }
     if (state !== 'playing') return;
+    if (code === 'Escape' && fsElement()) return;
     if (code === 'Escape' || code === 'KeyP') { e.preventDefault(); pause(); return; }
     if (done) return;
     if (code === 'Tab') {
@@ -1001,6 +1029,33 @@
     else if (document.hidden) autosave();
   });
   window.addEventListener('pagehide', autosave);
+
+  var btnFs = $('btn-fullscreen');
+  /* Fullscreen: red button in-game, also in the menu. Hidden when the
+     browser has no element fullscreen (iPhone Safari) or refuses. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
+  btnFs.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
 
   // ── loop / resize ──
   function resize() {
