@@ -6,7 +6,7 @@ Slide cars and trucks around a packed parking lot to get the red car out. 53 puz
 
 ## How to play
 
-Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution. Or pick Endless for an endless run of freshly generated jams, each with a proven par.
+Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution. Or pick Endless for an endless run of freshly generated jams, each with a proven par. The red button at the top right switches fullscreen on and off.
 
 | Input | Action |
 |---|---|
@@ -15,6 +15,7 @@ Drag a vehicle along its length to slide it. Clear a path in the middle row, the
 | Hint button / H | Show the next move of a shortest solution |
 | Undo / Restart | Take back a move or start over |
 | Esc / P | Pause |
+| Red button (top right) | Fullscreen on/off |
 
 ## Run it locally
 

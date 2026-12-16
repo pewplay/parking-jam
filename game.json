@@ -3,7 +3,7 @@
   "title": "Parking Jam",
   "description": "Slide cars and trucks around a packed parking lot to get the red car out. 53 puzzles with a proven par, plus Endless jams forever.",
   "about": "Parking Jam is a sliding block puzzle set in a crowded six-by-six parking lot. Cars and long trucks are parked every which way, and your red car is stuck in the middle row. The only way out is the exit on the right side of the lot, and the path is blocked.\n\nEvery vehicle can only move forwards or backwards along its own direction: cars parked across the lot slide left and right, cars parked lengthwise slide up and down. Nothing can turn, jump or pass through another vehicle. To free the red car you have to work out which vehicles need to move, in which order, and where they can go without blocking something else.\n\nThere are 53 levels in three bands, from Warm-up to Expert, and they grow into real brain teasers that need up to 25 moves. Every level was checked by a complete computer search, so each has a solution and a par: the smallest possible number of moves. Match the par to earn three stars. If you get stuck, the Hint button runs the same search from where you are and shows the next move of a shortest solution.\n\nFinished all 53? Endless mode deals fresh jams forever: each one is generated on the spot and checked by the same complete search, so it always has a solution and a true par, and the jams get harder the longer your run lasts. Clear jam after jam to build your score and beat your best run.",
-  "howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution. Or pick Endless for an endless run of freshly generated jams, each with a proven par.",
+  "howToPlay": "Drag a vehicle along its length to slide it. Clear a path in the middle row, then slide the red car to the exit on the right. Each drag that moves a vehicle counts as one move, however far it slides; finish in the par number of moves or fewer for three stars. Stuck? Hint shows the next move of a shortest solution. Or pick Endless for an endless run of freshly generated jams, each with a proven par. The red button at the top right switches fullscreen on and off.",
   "controls": [
     {
       "input": "Drag",
@@ -24,6 +24,10 @@
     {
       "input": "Esc / P",
       "action": "Pause"
+    },
+    {
+      "input": "Red button (top right)",
+      "action": "Fullscreen on/off"
     }
   ],
   "tips": [
@@ -36,7 +40,7 @@
   "faq": [
     {
       "question": "Is Parking Jam free to play?",
-      "answer": "Yes. Parking Jam is free and runs in your browser, with no download or account."
+      "answer": "Yes. Parking Jam is free and runs in your browser, with no download or account. Drag vehicles with a finger or mouse; the red button at the top right switches fullscreen on and off."
     },
     {
       "question": "Can every level be solved?",
